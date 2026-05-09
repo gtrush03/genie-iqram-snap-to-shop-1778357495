@@ -1,0 +1,683 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <title>Snap to Shop — Snap a photo, find every store selling it, ranked by lowest landed price.</title>
+  <meta name="description" content="Snap a photo, find every store selling it, ranked by lowest landed price.">
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+
+  <meta property="og:title" content="Snap to Shop">
+  <meta property="og:description" content="Snap a photo, find every store selling it, ranked by lowest landed price.">
+  <meta property="og:image" content="assets/hero.jpg">
+  <meta property="og:type" content="website">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:image" content="assets/hero.jpg">
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+
+  <style>
+    :root {
+      --bg0: #0d0d0f;
+      --bg1: #16161a;
+      --bg2: #202025;
+      --ink0: #f5f5f7;
+      --ink1: #d2d2d4;
+      --ink-mute: #8d8d8f;
+      --line: #27272b;
+      --line-strong: #3a3a3f;
+      --accent: #22ff88;
+      --accent-soft: #156e3f;
+      --display: 'Space Grotesk', system-ui, sans-serif;
+      --body: 'Inter', system-ui, sans-serif;
+      --mono: 'JetBrains Mono', ui-monospace, monospace;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+    body {
+      background: var(--bg0);
+      color: var(--ink0);
+      font-family: var(--body);
+      font-size: clamp(15px, 0.5vw + 13px, 17px);
+      line-height: 1.55;
+      -webkit-font-smoothing: antialiased;
+      overflow-x: hidden;
+      padding: max(0px, env(safe-area-inset-top)) max(0px, env(safe-area-inset-right)) max(0px, env(safe-area-inset-bottom)) max(0px, env(safe-area-inset-left));
+    }
+    .wrap { max-width: 1120px; margin: 0 auto; padding: 0 clamp(20px, 4vw, 32px); }
+    .kicker {
+      display: inline-flex; align-items: center; gap: 8px;
+      font-family: var(--mono); font-size: 11px; line-height: 1;
+      letter-spacing: 0.18em; text-transform: uppercase;
+      color: var(--ink-mute);
+      padding: 8px 14px;
+      border: 1px solid var(--accent-soft);
+      border-radius: 999px;
+    }
+    .kicker .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--accent); }
+    nav {
+      position: sticky; top: 0; z-index: 50;
+      background: color-mix(in srgb, var(--bg0) 80%, transparent);
+      backdrop-filter: blur(16px) saturate(140%);
+      -webkit-backdrop-filter: blur(16px) saturate(140%);
+      border-bottom: 1px solid var(--line);
+    }
+    nav .row { display: flex; align-items: center; justify-content: space-between; padding: 14px 0; }
+    nav a { color: var(--ink1); text-decoration: none; font-size: 14px; }
+    nav a:hover { color: var(--ink0); }
+    nav .brand { font-family: var(--display); font-weight: 600; font-size: 18px; color: var(--ink0); letter-spacing: -0.01em; }
+    nav .links { display: flex; gap: 24px; }
+    @media (max-width: 640px) { nav .links { display: none; } }
+
+    section { padding: clamp(64px, 9vw, 120px) 0; }
+
+    .hero { padding-top: clamp(72px, 11vw, 140px); padding-bottom: clamp(80px, 12vw, 160px); position: relative; }
+    .hero::before {
+      content: ""; position: absolute; inset: 0; pointer-events: none;
+      background: radial-gradient(ellipse at 50% 0%, color-mix(in srgb, var(--accent) 18%, transparent) 0%, transparent 60%);
+      z-index: 0;
+    }
+    .hero-grid { position: relative; z-index: 1; display: grid; grid-template-columns: 1fr; gap: 48px; align-items: center; }
+    @media (min-width: 880px) { .hero-grid { grid-template-columns: 1.1fr 1fr; gap: 64px; } }
+    h1 {
+      font-family: var(--display);
+      font-size: clamp(40px, 7vw, 76px); line-height: 1.02; letter-spacing: -0.025em;
+      font-weight: 600;
+      margin-top: 24px;
+      max-width: 16ch;
+    }
+    h1 em { font-style: normal; color: var(--accent); }
+    .sub { color: var(--ink1); margin-top: 24px; font-size: clamp(17px, 1vw + 14px, 21px); line-height: 1.5; max-width: 56ch; }
+    .ctas { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 32px; }
+    .btn {
+      display: inline-flex; align-items: center; gap: 8px;
+      min-height: 48px; padding: 0 22px;
+      border-radius: 12px; font-weight: 500; font-size: 15px;
+      text-decoration: none; transition: transform .2s ease, background .2s ease;
+    }
+    .btn-primary { background: var(--accent); color: var(--bg0); }
+    .btn-primary:hover { background: color-mix(in srgb, var(--accent) 88%, white); transform: translateY(-1px); }
+    .btn-secondary { background: transparent; color: var(--ink0); border: 1px solid var(--line-strong); }
+    .btn-secondary:hover { border-color: var(--accent); color: var(--accent); }
+    .hero-visual {
+      border-radius: 20px; overflow: hidden;
+      border: 1px solid var(--line);
+      background: var(--bg1);
+      aspect-ratio: 4/3;
+    }
+    .hero-visual img { width: 100%; height: 100%; object-fit: cover; display: block; }
+
+    .trust { padding: 24px 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+    .trust-row { display: flex; flex-wrap: wrap; align-items: center; gap: 32px; justify-content: space-between; }
+    .trust-label { font-family: var(--mono); font-size: 11px; letter-spacing: 0.2em; text-transform: uppercase; color: var(--ink-mute); }
+    .trust-logos { display: flex; flex-wrap: wrap; gap: 28px; opacity: .7; font-family: var(--mono); font-size: 12px; color: var(--ink1); }
+
+    .features-head { display: grid; gap: 16px; max-width: 720px; margin-bottom: 56px; }
+    .features-head h2 {
+      font-family: var(--display); font-weight: 600;
+      font-size: clamp(28px, 4vw, 44px); letter-spacing: -0.02em; line-height: 1.1;
+    }
+    .features-head h2 .num {
+      display: inline-block; font-family: var(--mono); font-size: .55em; color: var(--accent);
+      margin-right: 12px; letter-spacing: 0; vertical-align: 0.25em;
+    }
+    .features-head p { color: var(--ink1); }
+
+    .features-grid { display: grid; gap: 20px; grid-template-columns: 1fr; }
+    @media (min-width: 720px) { .features-grid { grid-template-columns: repeat(3, 1fr); } }
+    .card {
+      padding: 28px; border-radius: 16px; background: var(--bg1);
+      border: 1px solid var(--line); transition: border-color .2s ease, transform .2s ease;
+    }
+    .card:hover { border-color: var(--accent-soft); transform: translateY(-2px); }
+    .card .label { font-family: var(--mono); font-size: 10px; letter-spacing: 0.22em; text-transform: uppercase; color: var(--ink-mute); }
+    .card h3 { font-family: var(--display); font-weight: 600; font-size: 22px; margin-top: 12px; letter-spacing: -0.01em; }
+    .card p { color: var(--ink1); margin-top: 10px; font-size: 15px; }
+    .card .icon { width: 36px; height: 36px; color: var(--accent); margin-bottom: 16px; }
+    .card .icon svg { width: 100%; height: 100%; }
+
+    .deepdive { background: var(--bg1); border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+    .deepdive-grid { display: grid; gap: 48px; grid-template-columns: 1fr; align-items: center; }
+    @media (min-width: 880px) { .deepdive-grid { grid-template-columns: 1fr 1fr; gap: 80px; } }
+    .deepdive h2 { font-family: var(--display); font-weight: 600; font-size: clamp(28px, 4vw, 40px); line-height: 1.1; letter-spacing: -0.02em; }
+    .deepdive p { color: var(--ink1); margin-top: 20px; }
+    .deepdive ul { margin-top: 24px; list-style: none; display: grid; gap: 14px; }
+    .deepdive li { padding-left: 28px; position: relative; color: var(--ink1); }
+    .deepdive li::before { content: ""; position: absolute; left: 0; top: 9px; width: 14px; height: 1px; background: var(--accent); }
+    .deepdive-visual { border-radius: 16px; overflow: hidden; border: 1px solid var(--line); aspect-ratio: 1/1; background: var(--bg2); }
+    .deepdive-visual img { width: 100%; height: 100%; object-fit: cover; }
+
+    .quote { text-align: center; max-width: 800px; margin: 0 auto; }
+    .quote blockquote { font-family: var(--display); font-size: clamp(24px, 3.4vw, 36px); line-height: 1.25; letter-spacing: -0.01em; color: var(--ink0); }
+    .quote blockquote em { color: var(--accent); font-style: normal; }
+    .quote cite { display: block; margin-top: 24px; font-style: normal; font-family: var(--mono); font-size: 12px; letter-spacing: 0.16em; text-transform: uppercase; color: var(--ink-mute); }
+
+    .cta-band { background: var(--accent); color: var(--bg0); border-radius: 24px; padding: clamp(48px, 8vw, 80px); text-align: center; }
+    .cta-band h2 { font-family: var(--display); font-weight: 600; font-size: clamp(28px, 4vw, 44px); letter-spacing: -0.02em; line-height: 1.1; }
+    .cta-band p { margin-top: 16px; opacity: .8; }
+    .cta-band .btn { background: var(--bg0); color: var(--ink0); margin-top: 28px; }
+    .cta-band .btn:hover { background: color-mix(in srgb, var(--bg0) 80%, var(--accent)); }
+
+    footer { border-top: 1px solid var(--line); padding: 48px 0; }
+    footer .row { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 24px; align-items: center; }
+    footer .links { display: flex; flex-wrap: wrap; gap: 24px; font-size: 14px; }
+    footer .links a { color: var(--ink1); text-decoration: none; }
+    footer .links a:hover { color: var(--accent); }
+    footer .made { font-family: var(--mono); font-size: 11px; letter-spacing: 0.16em; text-transform: uppercase; color: var(--ink-mute); }
+
+    @media (prefers-reduced-motion: no-preference) {
+      .fade-up { opacity: 0; transform: translateY(20px); animation: fadeUp .8s ease-out forwards; }
+      .delay-1 { animation-delay: .1s; }
+      .delay-2 { animation-delay: .2s; }
+      .delay-3 { animation-delay: .3s; }
+      @keyframes fadeUp { to { opacity: 1; transform: translateY(0); } }
+    }
+
+    /* ─── Topic finishing: neon visual-search-shopping app ─── */
+.eyebrow {
+  font-family: var(--mono); font-size: 11px; letter-spacing: .22em;
+  text-transform: uppercase; color: var(--ink-mute);
+  margin-bottom: 18px; display: inline-flex; align-items: center; gap: 8px;
+}
+.eyebrow.center { display: block; text-align: center; }
+.composed { position: relative; }
+.composed h2 { letter-spacing: -0.02em; }
+.composed h2 em { color: var(--accent); font-style: normal; }
+
+/* hero refinements */
+.hero-visual { position: relative; aspect-ratio: 16/10; }
+.hud-corner {
+  position: absolute; width: 26px; height: 26px;
+  border: 2px solid var(--accent); pointer-events: none;
+  filter: drop-shadow(0 0 12px color-mix(in srgb, var(--accent) 70%, transparent));
+}
+.hud-corner.tl { top: 16px; left: 16px; border-right: 0; border-bottom: 0; }
+.hud-corner.tr { top: 16px; right: 16px; border-left: 0; border-bottom: 0; }
+.hud-corner.bl { bottom: 16px; left: 16px; border-right: 0; border-top: 0; }
+.hud-corner.br { bottom: 16px; right: 16px; border-left: 0; border-top: 0; }
+.hud-readout {
+  position: absolute; bottom: 16px; left: 50%; transform: translateX(-50%);
+  display: inline-flex; align-items: center; gap: 8px;
+  padding: 8px 14px; border-radius: 999px;
+  background: rgba(13,13,15,.78); backdrop-filter: blur(8px);
+  border: 1px solid color-mix(in srgb, var(--accent) 40%, transparent);
+  font-family: var(--mono); font-size: 11px; letter-spacing: .14em;
+  color: var(--accent); white-space: nowrap;
+}
+.hud-led {
+  width: 8px; height: 8px; border-radius: 50%;
+  background: var(--accent); box-shadow: 0 0 12px var(--accent);
+  animation: pulse 1.4s ease-in-out infinite;
+}
+@keyframes pulse { 0%,100% { opacity: 1 } 50% { opacity: .35 } }
+.hero-meta {
+  display: flex; gap: 12px; align-items: center; margin-top: 28px;
+  font-family: var(--mono); font-size: 11px; letter-spacing: .16em;
+  text-transform: uppercase; color: var(--ink-mute);
+}
+.hm-dot {
+  width: 6px; height: 6px; border-radius: 50%;
+  background: var(--accent); box-shadow: 0 0 8px var(--accent);
+  margin-right: 6px; display: inline-block;
+}
+.hm-sep { width: 24px; height: 1px; background: var(--line-strong); }
+
+/* status strip */
+.strip { padding: 18px 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+.strip-row {
+  display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: center;
+  justify-content: center;
+}
+.strip-pill {
+  display: inline-flex; align-items: center; gap: 8px;
+  padding: 6px 12px; border-radius: 999px;
+  border: 1px solid var(--line);
+  font-family: var(--mono); font-size: 10.5px; letter-spacing: .18em;
+  text-transform: uppercase; color: var(--ink1);
+}
+.strip-pill .dot { width: 5px; height: 5px; border-radius: 50%; background: var(--accent); }
+
+/* features-head two-col override */
+.features-head.two-col {
+  display: grid; gap: 24px; max-width: none;
+  grid-template-columns: 1fr; align-items: end;
+}
+@media (min-width: 880px) {
+  .features-head.two-col { grid-template-columns: 1.2fr 1fr; gap: 60px; }
+  .features-head.two-col p { margin-top: 0; max-width: 42ch; justify-self: end; }
+}
+
+/* photo-essay extras */
+.composed-photo-essay .badge-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 28px; }
+.badge {
+  display: inline-flex; align-items: center; padding: 6px 12px; border-radius: 999px;
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+  border: 1px solid color-mix(in srgb, var(--accent) 30%, transparent);
+  color: var(--accent);
+  font-family: var(--mono); font-size: 11px; letter-spacing: .14em; text-transform: uppercase;
+}
+
+/* metric bar */
+.composed-metric-bar.metric { position: relative; isolation: isolate; padding: clamp(72px, 10vw, 130px) 0; overflow: hidden; }
+.metric-bg {
+  position: absolute; inset: 0; z-index: -1;
+  background: var(--bg0);
+}
+.metric-bg img {
+  width: 100%; height: 100%; object-fit: cover;
+  opacity: .35; mix-blend-mode: screen;
+}
+.metric-bg::after {
+  content: ""; position: absolute; inset: 0;
+  background:
+    linear-gradient(180deg, var(--bg0) 0%, transparent 18%, transparent 82%, var(--bg0) 100%),
+    radial-gradient(ellipse at 50% 50%, transparent 30%, var(--bg0) 80%);
+}
+.metric-inner h2 { font-size: clamp(32px, 5vw, 52px); margin-bottom: 56px; max-width: 14ch; }
+.metric-grid {
+  display: grid; gap: 0;
+  grid-template-columns: 1fr; border-top: 1px solid var(--line);
+}
+@media (min-width: 720px) { .metric-grid { grid-template-columns: repeat(4, 1fr); } }
+.metric-cell {
+  padding: 28px 24px;
+  border-bottom: 1px solid var(--line);
+}
+@media (min-width: 720px) {
+  .metric-cell { border-right: 1px solid var(--line); border-bottom: 0; }
+  .metric-cell:last-child { border-right: 0; }
+}
+.metric-value {
+  font-family: var(--display); font-size: clamp(44px, 6vw, 72px);
+  font-weight: 600; letter-spacing: -0.025em; color: var(--accent);
+  line-height: 1; font-variant-numeric: tabular-nums;
+}
+.metric-label {
+  margin-top: 14px; font-family: var(--mono); font-size: 11px;
+  letter-spacing: .2em; text-transform: uppercase; color: var(--ink1);
+}
+.metric-foot {
+  margin-top: 6px; font-family: var(--mono); font-size: 10px;
+  letter-spacing: .12em; color: var(--ink-mute);
+}
+
+/* list-grid catalog */
+.catalog-grid {
+  display: grid; gap: 16px;
+  grid-template-columns: 1fr;
+}
+@media (min-width: 720px) { .catalog-grid { grid-template-columns: repeat(2, 1fr); } }
+@media (min-width: 980px) { .catalog-grid { grid-template-columns: repeat(4, 1fr); } }
+.catalog-cell {
+  background: var(--bg1); border: 1px solid var(--line);
+  border-radius: 16px; overflow: hidden;
+  display: flex; flex-direction: column;
+  transition: border-color .25s ease, transform .25s ease;
+}
+.catalog-cell:hover { border-color: var(--accent-soft); transform: translateY(-2px); }
+.cat-img {
+  height: 200px; background-size: 220% 220%;
+  position: relative;
+  filter: saturate(.95) contrast(1.05);
+}
+.cat-img::after {
+  content: ""; position: absolute; inset: 0;
+  background: linear-gradient(180deg, transparent 50%, rgba(13,13,15,.55) 100%);
+}
+.catalog-cell .label {
+  font-family: var(--mono); font-size: 10px; letter-spacing: .22em;
+  text-transform: uppercase; color: var(--accent);
+  padding: 18px 20px 0; display: block;
+}
+.catalog-cell h3 {
+  padding: 8px 20px 22px;
+  font-family: var(--display); font-weight: 500;
+  font-size: 17px; line-height: 1.3; letter-spacing: -0.01em;
+  color: var(--ink0); margin: 0;
+}
+
+/* pull quote */
+.composed-pull-quote.quote { padding: clamp(80px, 12vw, 140px) 0; position: relative; isolation: isolate; }
+.composed-pull-quote .wrap { position: relative; }
+.quote-bg {
+  position: absolute; inset: -40px 0;
+  display: flex; justify-content: center; align-items: center;
+  z-index: -1; opacity: .25;
+}
+.quote-bg img {
+  width: clamp(220px, 30vw, 360px); height: auto; object-fit: contain;
+  filter: drop-shadow(0 0 80px var(--accent));
+}
+.composed-pull-quote blockquote {
+  font-family: var(--display); font-weight: 500;
+  font-size: clamp(28px, 4.2vw, 46px); line-height: 1.18;
+  letter-spacing: -0.022em; max-width: 22ch; margin: 0 auto;
+  text-transform: lowercase;
+}
+.composed-pull-quote blockquote em { color: var(--accent); font-style: normal; }
+.composed-pull-quote cite {
+  display: block; margin-top: 28px;
+  font-family: var(--mono); font-size: 12px; letter-spacing: .16em;
+  text-transform: uppercase; color: var(--ink-mute); font-style: normal;
+}
+
+/* CTA band */
+.composed-cta-band .cta-band {
+  background: var(--accent); color: var(--bg0);
+  border-radius: 28px; padding: clamp(48px, 8vw, 96px) clamp(28px, 6vw, 80px);
+  text-align: center; position: relative; overflow: hidden;
+}
+.composed-cta-band .cta-band::before {
+  content: "◎"; position: absolute; top: -28px; right: -8px;
+  font-size: 220px; opacity: .08; line-height: 1;
+}
+.composed-cta-band h2 {
+  font-family: var(--display); font-weight: 600;
+  font-size: clamp(36px, 5.5vw, 64px); letter-spacing: -0.025em; line-height: 1;
+}
+.composed-cta-band p { margin-top: 14px; font-size: 17px; opacity: .85; max-width: 32ch; margin-inline: auto; }
+.cta-store-row {
+  display: flex; flex-wrap: wrap; justify-content: center; gap: 14px;
+  margin: 36px auto 0; max-width: 540px;
+}
+.store-tile {
+  flex: 1 1 220px;
+  background: rgba(13,13,15,.92); color: var(--ink0);
+  border-radius: 14px; padding: 18px 22px;
+  text-align: left; text-decoration: none;
+  display: flex; align-items: center; justify-content: space-between; gap: 16px;
+  border: 1px solid rgba(245,245,247,.08);
+  transition: transform .2s ease, background .2s ease;
+}
+.store-tile:hover { transform: translateY(-2px); }
+.store-os { font-family: var(--display); font-weight: 600; font-size: 18px; }
+.store-status { font-family: var(--mono); font-size: 10.5px; letter-spacing: .18em; text-transform: uppercase; color: var(--accent); }
+.cta-fineprint { margin-top: 28px; font-size: 13.5px; opacity: .7; }
+.cta-form {
+  display: flex; gap: 10px; max-width: 460px; margin: 14px auto 0;
+  background: rgba(13,13,15,.92); border-radius: 999px; padding: 6px;
+}
+.cta-form input {
+  flex: 1; min-width: 0; background: transparent; border: 0;
+  color: var(--ink0); padding: 12px 18px; font-size: 15px;
+  font-family: var(--body); outline: none;
+}
+.cta-form input::placeholder { color: var(--ink-mute); }
+.cta-form button {
+  background: var(--accent); color: var(--bg0); border: 0;
+  border-radius: 999px; padding: 12px 22px; font-weight: 600;
+  font-size: 14px; cursor: pointer; font-family: var(--body);
+  transition: background .2s ease;
+}
+.cta-form button:hover { background: color-mix(in srgb, var(--accent) 88%, white); }
+
+/* neon scanline overlay (mood_class=neon) */
+body::after {
+  content: ""; position: fixed; inset: 0; pointer-events: none;
+  background: repeating-linear-gradient(0deg, transparent 0 2px, rgba(255,255,255,.018) 2px 3px);
+  z-index: 1; mix-blend-mode: screen;
+}
+
+/* subtle outer glow on key buttons */
+.btn-primary {
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--accent) 40%, transparent),
+              0 8px 32px color-mix(in srgb, var(--accent) 28%, transparent);
+}
+.btn-primary:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+
+/* responsive padding tweaks */
+@media (max-width: 640px) {
+  .hero-visual { aspect-ratio: 4/5; }
+  .metric-cell { padding: 22px 18px; }
+  .composed-cta-band .cta-band::before { display: none; }
+  .cta-form { flex-direction: column; border-radius: 18px; padding: 8px; }
+  .cta-form input { padding: 14px 18px; }
+  .cta-form button { padding: 14px 18px; }
+}
+  </style>
+</head>
+<body>
+
+<nav>
+  <div class="wrap row">
+    <a href="#" class="brand">Snap to Shop</a>
+    <div class="links">
+      <a href="#features">Features</a>
+      <a href="#deepdive">How it works</a>
+      <a href="#cta">Get started</a>
+    </div>
+  </div>
+</nav>
+<!-- ─────────  HERO  ───────── -->
+<section class="hero" id="top">
+  <div class="wrap hero-grid">
+    <div>
+      <span class="kicker fade-up">
+        <span class="dot"></span>POINT&nbsp;·&nbsp;SNAP&nbsp;·&nbsp;SHOP
+      </span>
+      <h1 class="fade-up delay-1">snap it. <em>find it.</em> buy it cheaper.</h1>
+      <p class="sub fade-up delay-2">
+        Open the camera, point at anything, and we surface every store selling it — sorted by lowest total price, taxes and fees included.
+      </p>
+      <div class="ctas fade-up delay-3">
+        <a href="#scan" class="btn btn-primary">◎ &nbsp;Open camera</a>
+        <a href="#how" class="btn btn-secondary">How it works →</a>
+      </div>
+      <div class="hero-meta">
+        <span><span class="hm-dot"></span>camera ready</span>
+        <span class="hm-sep"></span>
+        <span>iOS &amp; Android · soon</span>
+      </div>
+    </div>
+    <div class="hero-visual fade-up delay-2">
+      <img src="assets/hero.jpg" alt="Phone camera viewfinder framing an item with a neon-mint reticle" loading="eager">
+      <div class="hud-corner tl"></div>
+      <div class="hud-corner tr"></div>
+      <div class="hud-corner bl"></div>
+      <div class="hud-corner br"></div>
+      <div class="hud-readout">
+        <span class="hud-led"></span>
+        <span class="hud-text">SCANNING · 0.42s · MATCH FOUND</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ─────────  STATUS STRIP  ───────── -->
+<section class="strip" aria-hidden="true">
+  <div class="wrap strip-row">
+    <span class="strip-pill"><span class="dot"></span>visual match</span>
+    <span class="strip-pill"><span class="dot"></span>price compare</span>
+    <span class="strip-pill"><span class="dot"></span>tax &amp; shipping included</span>
+    <span class="strip-pill"><span class="dot"></span>landed price ranked</span>
+    <span class="strip-pill"><span class="dot"></span>one tap to checkout</span>
+  </div>
+</section>
+
+<!-- ─────────  THREE PILLARS  ───────── -->
+<section id="how" class="composed composed-three-pillars">
+  <div class="wrap">
+    <div class="features-head">
+      <div class="eyebrow">◎  HOW IT WORKS</div>
+      <h2><span class="num">01</span>Three taps. One price.</h2>
+      <p>No keyboards. No tabs. No copy-pasting model numbers. The shutter is the search bar.</p>
+    </div>
+    <div class="features-grid">
+      <div class="card">
+        <div class="icon" aria-hidden="true">
+          <svg viewBox="0 0 36 36" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="9" width="30" height="22" rx="3"/><circle cx="18" cy="20" r="6"/><path d="M11 9l3-4h8l3 4"/></svg>
+        </div>
+        <span class="label">01 — Snap</span>
+        <h3>Camera-first</h3>
+        <p>Open the app and the camera is already live. Point at the thing you want. Tap once. No menus, no signup walls.</p>
+      </div>
+      <div class="card">
+        <div class="icon" aria-hidden="true">
+          <svg viewBox="0 0 36 36" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="16" cy="16" r="9"/><path d="M23 23l8 8"/><path d="M11 16h10M16 11v10" stroke-dasharray="2 2"/></svg>
+        </div>
+        <span class="label">02 — Search</span>
+        <h3>Reverse-image lookup</h3>
+        <p>We run the photo through Google&rsquo;s visual index plus first-party retailer catalogs. Match in seconds, not minutes.</p>
+      </div>
+      <div class="card">
+        <div class="icon" aria-hidden="true">
+          <svg viewBox="0 0 36 36" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M5 11l3 17h20l3-17"/><path d="M11 11a7 7 0 0114 0"/><path d="M14 19l3 3 5-6"/></svg>
+        </div>
+        <span class="label">03 — Shop</span>
+        <h3>Landed-price ranking</h3>
+        <p>Every retailer carrying it, ranked by total cost — base price + shipping + tax estimate. The actual number you pay.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ─────────  PHOTO ESSAY  ───────── -->
+<section class="composed composed-photo-essay deepdive" id="demo">
+  <div class="wrap deepdive-grid">
+    <div>
+      <div class="eyebrow">◎  LIVE DEMO</div>
+      <h2>Camera-first. <em>Always.</em></h2>
+      <p>
+        The whole interface is one viewfinder. No login, no menus, no autocomplete suggestions
+        nudging you to spend more. Frame the object, hold for half a second, and the matches
+        slide up from the bottom of the screen. If we&rsquo;re not sure, you get a confidence
+        score and the next-best guesses below it — never a wrong answer dressed up as a sure thing.
+      </p>
+      <ul>
+        <li>Tap-to-focus, pinch-to-zoom, hold-to-stabilize — same gestures you already use.</li>
+        <li>Works on screenshots from your camera roll. Snap a friend&rsquo;s Instagram story, paste it in.</li>
+        <li>Match anything with a price tag — products, packaging, even a label seen across a room.</li>
+        <li>Offline queue: scan now, get matches when you reconnect.</li>
+      </ul>
+      <div class="badge-row">
+        <span class="badge">Reverse-image</span>
+        <span class="badge">On-device crop</span>
+        <span class="badge">No login</span>
+      </div>
+    </div>
+    <div class="deepdive-visual">
+      <img src="assets/section-1.jpg" alt="First-person view of a phone camera framing a ceramic mug" loading="lazy">
+    </div>
+  </div>
+</section>
+
+<!-- ─────────  METRIC BAR  ───────── -->
+<section class="composed composed-metric-bar metric">
+  <div class="metric-bg" aria-hidden="true">
+    <img src="assets/section-2.jpg" alt="">
+  </div>
+  <div class="wrap metric-inner">
+    <div class="eyebrow">◎  BY THE NUMBERS</div>
+    <h2>Built to save you money.</h2>
+    <div class="metric-grid">
+      <div class="metric-cell">
+        <div class="metric-value">—</div>
+        <div class="metric-label">AVG SAVINGS / SCAN</div>
+        <div class="metric-foot">numbers land at launch</div>
+      </div>
+      <div class="metric-cell">
+        <div class="metric-value">—</div>
+        <div class="metric-label">RETAILERS INDEXED</div>
+        <div class="metric-foot">numbers land at launch</div>
+      </div>
+      <div class="metric-cell">
+        <div class="metric-value">—</div>
+        <div class="metric-label">SECONDS PER MATCH</div>
+        <div class="metric-foot">numbers land at launch</div>
+      </div>
+      <div class="metric-cell">
+        <div class="metric-value">—</div>
+        <div class="metric-label">ITEMS RECOGNIZED</div>
+        <div class="metric-foot">numbers land at launch</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ─────────  LIST GRID  ───────── -->
+<section class="composed composed-list-grid">
+  <div class="wrap">
+    <div class="features-head two-col">
+      <div>
+        <div class="eyebrow">◎  WHAT IT FINDS</div>
+        <h2><span class="num">04</span>Anything with a price tag.</h2>
+      </div>
+      <p>From sneakers seen on a stranger&rsquo;s feet to that lamp in a friend&rsquo;s apartment — if it sells, we find where.</p>
+    </div>
+    <div class="catalog-grid">
+      <div class="catalog-cell">
+        <div class="cat-img" style="background-image:url('assets/section-3.jpg'); background-position: 0% 0%;"></div>
+        <span class="label">01 / sneakers &amp; streetwear</span>
+        <h3>Match a colorway from a stranger&rsquo;s feet to every drop online.</h3>
+      </div>
+      <div class="catalog-cell">
+        <div class="cat-img" style="background-image:url('assets/section-3.jpg'); background-position: 50% 0%;"></div>
+        <span class="label">02 / electronics</span>
+        <h3>Photograph a model number — surface refurb and grey-market options.</h3>
+      </div>
+      <div class="catalog-cell">
+        <div class="cat-img" style="background-image:url('assets/section-3.jpg'); background-position: 100% 50%;"></div>
+        <span class="label">03 / home goods</span>
+        <h3>That chair in a friend&rsquo;s apartment? Now you know who sells it.</h3>
+      </div>
+      <div class="catalog-cell">
+        <div class="cat-img" style="background-image:url('assets/section-3.jpg'); background-position: 0% 100%;"></div>
+        <span class="label">04 / beauty &amp; grocery</span>
+        <h3>Shelf labels, bottles, packaging. Match it; reorder it cheaper.</h3>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ─────────  PULL QUOTE  ───────── -->
+<section class="composed composed-pull-quote quote">
+  <div class="wrap">
+    <div class="quote-bg" aria-hidden="true">
+      <img src="assets/detail.jpg" alt="">
+    </div>
+    <div class="eyebrow center">◎  THE WHOLE IDEA</div>
+    <blockquote>
+      no more tab-hopping. no more price-screenshotting. <em>just point and pay less.</em>
+    </blockquote>
+    <cite>The whole web of commerce, collapsed into one shutter button.</cite>
+  </div>
+</section>
+
+<!-- ─────────  CTA BAND  ───────── -->
+<section id="scan" class="composed composed-cta-band">
+  <div class="wrap">
+    <div class="cta-band">
+      <div class="eyebrow center" style="color:rgba(13,13,15,.65)">◎  GET IT</div>
+      <h2>Stop overpaying.</h2>
+      <p>Snap your first item in under five seconds.</p>
+      <div class="cta-store-row">
+        <a class="store-tile" href="#" aria-disabled="true">
+          <span class="store-os">iOS</span>
+          <span class="store-status">Coming soon</span>
+        </a>
+        <a class="store-tile" href="#" aria-disabled="true">
+          <span class="store-os">Android</span>
+          <span class="store-status">Coming soon</span>
+        </a>
+      </div>
+      <p class="cta-fineprint">Drop your email and we&rsquo;ll ping you the moment the shutter opens.</p>
+      <form class="cta-form" onsubmit="event.preventDefault(); this.querySelector('button').textContent = 'noted ◎';">
+        <input type="email" required placeholder="you@email.com" aria-label="Email address">
+        <button type="submit">Notify me</button>
+      </form>
+    </div>
+  </div>
+</section>
+<footer>
+  <div class="wrap row">
+    <div class="made">Made for @iqram · 2026-05-09 · genie</div>
+    <div class="links"><a href="#how">how it works</a><a href="#demo">demo</a><a href="#scan">get the app</a></div>
+  </div>
+</footer>
+
+<a href="https://jelly-claw.com" target="_blank" rel="noopener" style="position:fixed;bottom:14px;right:14px;display:inline-flex;align-items:center;gap:6px;padding:6px 12px 6px 8px;background:rgba(19,19,19,.8);backdrop-filter:blur(12px);border:1px solid rgba(255,255,255,.08);border-radius:999px;color:#6e6a62;font:11px/1 Inter,sans-serif;letter-spacing:.16em;text-decoration:none;text-transform:uppercase;z-index:9999"><img src="/favicon.svg" width="20" height="20" alt=""><span>genie</span></a>
+
+</body>
+</html>
